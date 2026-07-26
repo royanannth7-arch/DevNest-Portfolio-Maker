@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>DevNest Portfolio</title>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+
+{% if portfolio[7] == "Dark Developer" %}
+
+<body class="dark-template">
+
+{% elif portfolio[7] == "Minimal Pro" %}
+
+<body class="minimal-template">
+
+{% elif portfolio[7] == "Cyber Theme" %}
+
+<body class="cyber-template">
+
+{% else %}
+
+<body>
+
+{% endif %}
+
+<div class="portfolio-page">
+
+
+<div class="portfolio-card">
+
+
+{% if portfolio %}
+
+
+{% if portfolio[8] %}
+
+<img 
+src="{{ url_for('static', filename='uploads/' + portfolio[8]) }}"
+class="profile-photo"
+>
+
+{% endif %}
+
+
+
+<h1>
+{{ portfolio[2] }}
+</h1>
+
+
+<h2>
+{{ portfolio[3] }}
+</h2>
+
+
+
+<section>
+
+<h3>
+About Me
+</h3>
+
+<p>
+{{ portfolio[4] }}
+</p>
+
+</section>
+
+
+
+<section>
+
+<h3>
+Skills
+</h3>
+
+<p>
+{{ portfolio[5] }}
+</p>
+
+</section>
+
+
+
+<section>
+
+<h3>
+Projects
+</h3>
+
+<p>
+{{ portfolio[6] }}
+</p>
+
+</section>
+
+
+
+<div class="template-name">
+
+Template:
+{{ portfolio[7] }}
+
+</div>
+
+<a href="/export">
+
+<button class="export-btn">
+📦 Export Portfolio
+</button>
+
+</a>
+
+
+{% else %}
+
+
+<h1>
+No Portfolio Found
+</h1>
+
+
+<p>
+Create your portfolio first.
+</p>
+
+
+{% endif %}
+
+
+
+</div>
+
+
+</div>
+
+
+</body>
+
+</html>

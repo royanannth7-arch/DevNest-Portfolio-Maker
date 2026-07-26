@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>DevNest - Sign In</title>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+
+<body>
+
+
+<div class="auth-container">
+
+
+    <div class="auth-box">
+
+
+        <h1>🪺 DevNest</h1>
+
+        <h2>Welcome Back</h2>
+
+        <p>
+            Continue building your developer portfolio.
+        </p>
+
+
+
+        <input
+        type="email"
+        id="loginEmail"
+        placeholder="Email"
+        >
+
+
+
+        <input
+        type="password"
+        id="loginPassword"
+        placeholder="Password"
+        >
+
+
+
+        <button onclick="login()">
+            Sign In
+        </button>
+
+
+
+        <div class="switch">
+
+            Don't have an account?
+
+            <a href="/signup">
+                Create Account
+            </a>
+
+        </div>
+
+
+    </div>
+
+
+</div>
+
+
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+
+</body>
+
+</html>

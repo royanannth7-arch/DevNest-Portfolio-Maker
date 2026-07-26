@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<meta charset="UTF-8">
+
+<style>
+
+*{
+    box-sizing:border-box;
+}
+
+
+body{
+
+    font-family:Arial, sans-serif;
+
+    margin:0;
+
+    padding:0;
+
+    background:white;
+
+}
+
+
+/* MAIN CARD */
+
+.card{
+
+    width:750px;
+
+    margin:auto;
+
+    padding:40px;
+
+}
+
+
+/* TEMPLATE AREA */
+
+.template{
+
+    padding:40px;
+
+    border-radius:20px;
+
+    min-height:900px;
+
+}
+
+
+/* DARK TEMPLATE */
+
+.dark-template{
+
+    background:#111;
+
+    color:white;
+
+}
+
+
+/* MINIMAL TEMPLATE */
+
+.minimal-template{
+
+    background:#ffffff;
+
+    color:#222;
+
+    border:1px solid #ddd;
+
+}
+
+
+/* CYBER TEMPLATE */
+
+.cyber-template{
+
+    background:#050014;
+
+    color:white;
+
+    border:2px solid cyan;
+
+}
+
+
+/* PHOTO */
+
+.photo{
+
+    width:160px;
+
+    height:160px;
+
+    object-fit:cover;
+
+    border-radius:50%;
+
+    border:5px solid #ff9900;
+
+    display:block;
+
+    margin-bottom:25px;
+
+}
+
+
+
+/* TEXT */
+
+h1{
+
+    font-size:42px;
+
+    margin:0;
+
+}
+
+
+h2{
+
+    color:#ff9900;
+
+    margin-top:10px;
+
+}
+
+
+.section{
+
+    margin-top:30px;
+
+    padding:20px;
+
+    border-radius:15px;
+
+    background:rgba(255,255,255,0.08);
+
+}
+
+
+h3{
+
+    margin-top:0;
+
+}
+
+
+p{
+
+    line-height:1.6;
+
+}
+
+
+h4{
+
+    margin-top:30px;
+
+    opacity:0.7;
+
+}
+
+
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<div class="card">
+
+
+<div class="template {{ portfolio[7] }}">
+
+
+
+<img class="photo"
+src="file:///{{ image_path }}">
+
+
+
+<h1>
+{{ portfolio[2] }}
+</h1>
+
+
+
+<h2>
+{{ portfolio[3] }}
+</h2>
+
+
+
+
+<div class="section">
+
+<h3>
+About
+</h3>
+
+<p>
+{{ portfolio[4] }}
+</p>
+
+</div>
+
+
+
+
+<div class="section">
+
+<h3>
+Skills
+</h3>
+
+<p>
+{{ portfolio[5] }}
+</p>
+
+</div>
+
+
+
+
+<div class="section">
+
+<h3>
+Projects
+</h3>
+
+<p>
+{{ portfolio[6] }}
+</p>
+
+</div>
+
+
+
+
+<h4>
+Template: {{ portfolio[7] }}
+</h4>
+
+
+
+</div>
+
+
+</div>
+
+
+</body>
+
+</html>

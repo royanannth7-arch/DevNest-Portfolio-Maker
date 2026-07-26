@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>DevNest - Portfolio Builder</title>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+
+<body>
+
+
+<nav>
+
+<div class="logo">
+🪺 DevNest
+</div>
+
+
+<div class="nav-buttons">
+
+<h3>
+Hi, {{ username }} 👋
+</h3>
+
+</div>
+
+</nav>
+
+
+
+<section class="builder">
+
+
+<h1>
+🚀 Create Your Portfolio
+</h1>
+
+<p>
+Fill the details below and build your developer portfolio.
+</p>
+
+
+
+<form 
+id="portfolioForm"
+action="/create_portfolio"
+method="POST"
+enctype="multipart/form-data">
+
+    <label>
+Profile Photo
+</label>
+
+<input 
+type="file"
+id="photo"
+name="photo"
+accept="image/*">
+
+<label>
+Your Name
+</label>
+
+<input 
+type="text"
+id="name"
+name="name"
+placeholder="Enter your name">
+
+
+
+<label>
+Developer Title
+</label>
+
+<input 
+type="text"
+id="title"
+name="title"
+placeholder="Full Stack Developer">
+
+<label>
+About You
+</label>
+
+<textarea
+id="about"
+name="about"
+placeholder="Tell something about yourself">
+</textarea>
+
+
+<label>
+Skills
+</label>
+
+<input
+type="text"
+id="skills"
+name="skills"
+placeholder="Python, JavaScript, AI">
+
+
+
+<label>
+Projects
+</label>
+
+<textarea
+id="projects"
+name="projects"
+placeholder="Project names and descriptions">
+</textarea>
+
+
+<label>
+Choose Template
+</label>
+
+<select id="template" name="template">
+
+<option value="Dark Developer">
+🌑 Dark Developer
+</option>
+
+
+<option value="Minimal Pro">
+⚪ Minimal Pro
+</option>
+
+
+<option value="Cyber Theme">
+⚡ Cyber Theme
+</option>
+
+</select>
+
+
+<button type="submit" class="generate-btn">
+
+✨ Generate Portfolio
+
+</button>
+
+</form>
+
+
+
+</section>
+
+
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+
+</body>
+
+</html>
