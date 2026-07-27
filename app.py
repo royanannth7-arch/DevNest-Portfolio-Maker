@@ -438,7 +438,21 @@ def download_pdf():
         )
 
 
-        page = browser.new_page()
+        context = browser.new_context()
+
+
+        # copy Flask login session
+        context.add_cookies([
+            {
+                "name": "session",
+                "value": request.cookies.get("session"),
+                "domain": "devnest-portfolio-generator.onrender.com",
+                "path": "/"
+            }
+        ])
+
+
+        page = context.new_page()
 
 
         page.goto(
