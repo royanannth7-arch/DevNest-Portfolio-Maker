@@ -8,7 +8,7 @@ import os
 
 app = Flask(__name__)
 
-app.secret_key = "devnest_secret_key"
+app.secret_key = os.environ.get("SECRET_KEY", "devnest_secret_key")
 
 
 DATABASE = "database.db"
