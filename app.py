@@ -421,44 +421,73 @@ def export_page():
 # DOWNLOAD PDF
 # ==========================
 
+# ==========================
+# DOWNLOAD PDF
+# ==========================
+
 @app.route("/download_pdf")
 def download_pdf():
+
+    if "user_id" not in session:
+        return redirect("/login")
+
     try:
-        if "user_id" not in session:
-            return redirect("/login")
 
         conn = sqlite3.connect(DATABASE)
         cursor = conn.cursor()
 
-        cursor.execute("""
+        cursor.execute(
+            """
             SELECT *
             FROM portfolios
             WHERE user_id=?
             ORDER BY id DESC
             LIMIT 1
-        """, (session["user_id"],))
+            """,
+            (session["user_id"],)
+        )
 
         portfolio = cursor.fetchone()
+
         conn.close()
 
+
         if not portfolio:
-            return "No portfolio found."
+            return "No portfolio found"
 
-        html = render_template("portfolio.html", portfolio=portfolio)
 
-        pdf_path = os.path.join(PDF_FOLDER, "DevNest_Portfolio.pdf")
+        html = render_template(
+            "portfolio.html",
+            portfolio=portfolio
+        )
 
-        HTML(string=html, base_url=request.host_url).write_pdf(pdf_path)
+
+        pdf_file = "DevNest_Portfolio.pdf"
+
+
+        pdf_path = os.path.join(
+            "/tmp",
+            pdf_file
+        )
+
+
+        HTML(
+            string=html
+        ).write_pdf(pdf_path)
+
 
         return send_file(
             pdf_path,
             as_attachment=True,
-            download_name="DevNest_Portfolio.pdf"
+            download_name=pdf_file
         )
 
+
     except Exception as e:
+
         print("PDF ERROR:", e)
-        return f"PDF generation failed: {e}", 500
+
+        return f"PDF ERROR: {e}", 500
 #===========================
 # START SERVER
 # ==========================
