@@ -432,28 +432,15 @@ def download_pdf():
 
     with sync_playwright() as p:
 
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(
+            args=["--no-sandbox"]
+        )
 
-        context = browser.new_context()
-
-
-        # Give Playwright the current login session
-        for cookie in request.cookies:
-            context.add_cookies([
-                {
-                    "name": cookie,
-                    "value": request.cookies[cookie],
-                    "domain": "127.0.0.1",
-                    "path": "/"
-                }
-            ])
-
-
-        page = context.new_page()
+        page = browser.new_page()
 
 
         page.goto(
-            "http://127.0.0.1:5000/portfolio",
+            "https://devnest-portfolio-maker-2.onrender.com/portfolio",
             wait_until="networkidle"
         )
 
@@ -477,10 +464,6 @@ def download_pdf():
 # START SERVER
 # ==========================
 
-# ==========================
-# START SERVER
-# ==========================
-
 init_db()
 
 
@@ -489,5 +472,5 @@ if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
         port=5000,
-        debug=True
+        debug=False
     )
