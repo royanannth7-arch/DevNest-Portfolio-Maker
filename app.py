@@ -430,36 +430,51 @@ def download_pdf():
     )
 
 
-    with sync_playwright() as p:
+    try:
 
-        browser = p.chromium.launch(
-            args=["--no-sandbox"]
+        with sync_playwright() as p:
+
+            browser = p.chromium.launch(
+                headless=True,
+                args=[
+                    "--no-sandbox",
+                    "--disable-dev-shm-usage"
+                ]
+            )
+
+
+            page = browser.new_page()
+
+
+            # Open portfolio directly
+            page.goto(
+                "https://devnest-portfolio-generator.onrender.com/portfolio",
+                wait_until="networkidle"
+            )
+
+
+            page.pdf(
+                path=pdf_path,
+                format="A4",
+                print_background=True
+            )
+
+
+            browser.close()
+
+
+        return send_file(
+            pdf_path,
+            as_attachment=True,
+            download_name="DevNest_Portfolio.pdf"
         )
 
-        page = browser.new_page()
 
+    except Exception as e:
 
-        page.goto(
-            "https://devnest-portfolio-maker-2.onrender.com/portfolio",
-            wait_until="networkidle"
-        )
+        print("PDF ERROR:", e)
 
-
-        page.pdf(
-            path=pdf_path,
-            format="A4",
-            print_background=True
-        )
-
-
-        browser.close()
-
-
-    return send_file(
-        pdf_path,
-        as_attachment=True,
-        download_name="DevNest_Portfolio.pdf"
-    )
+        return "PDF generation failed", 500
 # ==========================
 # START SERVER
 # ==========================
