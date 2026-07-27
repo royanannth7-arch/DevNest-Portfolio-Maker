@@ -1,5 +1,5 @@
 from flask import Flask, request, jsonify, session, render_template, redirect, send_file
-from playwright.sync_api import sync_playwright
+from weasyprint import HTML
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 import sqlite3
@@ -423,53 +423,38 @@ def download_pdf():
     if "user_id" not in session:
         return redirect("/login")
 
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+
+    cursor.execute(
+        """
+        SELECT *
+        FROM portfolios
+        WHERE user_id=?
+        ORDER BY id DESC
+        LIMIT 1
+        """,
+        (session["user_id"],)
+    )
+
+    portfolio = cursor.fetchone()
+
+    conn.close()
+
+    if not portfolio:
+        return "No portfolio found."
+
+    html = render_template(
+        "portfolio.html",
+        portfolio=portfolio
+    )
 
     pdf_path = os.path.join(
         PDF_FOLDER,
         "DevNest_Portfolio.pdf"
     )
 
-
-    with sync_playwright() as p:
-
-        browser = p.chromium.launch(
-            headless=True,
-            args=["--no-sandbox"]
-        )
-
-
-        context = browser.new_context()
-
-
-        # copy Flask login session
-        context.add_cookies([
-            {
-                "name": "session",
-                "value": request.cookies.get("session"),
-                "domain": "devnest-portfolio-generator.onrender.com",
-                "path": "/"
-            }
-        ])
-
-
-        page = context.new_page()
-
-
-        page.goto(
-            "https://devnest-portfolio-generator.onrender.com/portfolio",
-            wait_until="networkidle"
-        )
-
-
-        page.pdf(
-            path=pdf_path,
-            format="A4",
-            print_background=True
-        )
-
-
-        browser.close()
-
+    HTML(string=html, base_url=request.host_url).write_pdf(pdf_path)
 
     return send_file(
         pdf_path,
