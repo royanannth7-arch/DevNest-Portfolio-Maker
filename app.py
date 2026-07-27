@@ -11,18 +11,22 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "devnest_secret_key")
 
 
-DATABASE = "database.db"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-UPLOAD_FOLDER = "static/uploads"
-PDF_FOLDER = "static/pdf"
+DATABASE = os.path.join(BASE_DIR, "database.db")
 
+UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
+PDF_FOLDER = os.path.join(BASE_DIR, "static", "pdf")
 
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
 
 # create folders if missing
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-os.makedirs(PDF_FOLDER, exist_ok=True)
+try:
+    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+    os.makedirs(PDF_FOLDER, exist_ok=True)
+except:
+    pass
 
 
 
@@ -463,9 +467,7 @@ init_db()
 
 
 if __name__ == "__main__":
-
     app.run(
         host="0.0.0.0",
-        port=5000,
-        debug=False
+        port=5000
     )
