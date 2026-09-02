@@ -178,12 +178,14 @@ h4{
 <div class="card">
 
 
-<div class="template {{ portfolio[7] }}">
+{% set template_class = {"Dark Developer": "dark-template", "Minimal Pro": "minimal-template", "Cyber Theme": "cyber-template"}[portfolio[7]] if portfolio[7] in ["Dark Developer", "Minimal Pro", "Cyber Theme"] else "minimal-template" %}
+<div class="template {{ template_class }}">
 
 
 
-<img class="photo"
-src="file:///{{ image_path }}">
+{% if image_path %}
+<img class="photo" src="{{ image_path }}">
+{% endif %}
 
 
 

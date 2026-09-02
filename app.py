@@ -2,91 +2,86 @@ from flask import Flask, request, jsonify, session, render_template, redirect, s
 from weasyprint import HTML
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
-import sqlite3
+from supabase import create_client
 import os
 
 
 app = Flask(__name__)
-
 app.secret_key = os.environ.get("SECRET_KEY", "devnest_secret_key")
 
-
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
-DATABASE = os.path.join(BASE_DIR, "database.db")
-
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
 PDF_FOLDER = os.path.join(BASE_DIR, "static", "pdf")
 
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
-
-# create folders if missing
-try:
-    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-    os.makedirs(PDF_FOLDER, exist_ok=True)
-except:
-    pass
-
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+os.makedirs(PDF_FOLDER, exist_ok=True)
 
 
 # ==========================
-# DATABASE SETUP
+# SUPABASE
 # ==========================
 
-def init_db():
+SUPABASE_URL = os.environ.get("SUPABASE_URL")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY") or os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
 
-    conn = sqlite3.connect(DATABASE)
-
-    cursor = conn.cursor()
-
-
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS users(
-
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-
-        username TEXT UNIQUE,
-
-        email TEXT UNIQUE,
-
-        password TEXT
-
+if not SUPABASE_URL or not SUPABASE_KEY:
+    raise RuntimeError(
+        "Missing SUPABASE_URL and SUPABASE_KEY environment variables. "
+        "Add them to your local .env/hosting environment before starting DevNest."
     )
-    """)
+
+supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS portfolios(
+# ==========================
+# HELPERS
+# ==========================
 
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-
-        user_id INTEGER,
-
-        name TEXT,
-
-        title TEXT,
-
-        about TEXT,
-
-        skills TEXT,
-
-        projects TEXT,
-
-        template TEXT,
-
-        photo TEXT,
-
-        FOREIGN KEY(user_id) REFERENCES users(id)
-
+def get_latest_portfolio(user_id):
+    response = (
+        supabase.table("portfolios")
+        .select("*")
+        .eq("user_id", user_id)
+        .order("id", desc=True)
+        .limit(1)
+        .execute()
     )
-    """)
+
+    rows = response.data or []
+    if not rows:
+        return None
+
+    row = rows[0]
+
+    # Keep the old tuple layout used by the existing Jinja templates:
+    # 0=id, 1=user_id, 2=name, 3=title, 4=about, 5=skills,
+    # 6=projects, 7=template, 8=photo
+    return (
+        row.get("id"),
+        row.get("user_id"),
+        row.get("name"),
+        row.get("title"),
+        row.get("about"),
+        row.get("skills"),
+        row.get("projects"),
+        row.get("template"),
+        row.get("photo") or "",
+    )
 
 
-    conn.commit()
+def get_user_by_email(email):
+    response = (
+        supabase.table("users")
+        .select("*")
+        .eq("email", email)
+        .limit(1)
+        .execute()
+    )
 
-    conn.close()
-
+    rows = response.data or []
+    return rows[0] if rows else None
 
 
 # ==========================
@@ -95,12 +90,7 @@ def init_db():
 
 @app.route("/")
 def home():
-
-    return render_template(
-        "index.html",
-        username=session.get("username")
-    )
-
+    return render_template("index.html", username=session.get("username"))
 
 
 # ==========================
@@ -109,23 +99,17 @@ def home():
 
 @app.route("/signup")
 def signup_page():
-
     return render_template("signup.html")
-
 
 
 @app.route("/update")
 def update():
-
     return render_template("update.html")
-
 
 
 @app.route("/login")
 def login_page():
-
     return render_template("login.html")
-
 
 
 # ==========================
@@ -134,113 +118,74 @@ def login_page():
 
 @app.route("/signup", methods=["POST"])
 def signup():
+    data = request.json or {}
 
-    data = request.json
+    username = data.get("username", "").strip()
+    email = data.get("email", "").strip().lower()
+    password = data.get("password", "")
 
-    username = data["username"]
-    email = data["email"]
-    password = data["password"]
+    if not username or not email or not password:
+        return jsonify({"error": "All fields are required"}), 400
 
     hashed_password = generate_password_hash(password)
 
     try:
-
-        conn = sqlite3.connect(DATABASE)
-
-        cursor = conn.cursor()
-
-        cursor.execute(
-            """
-            INSERT INTO users(username,email,password)
-            VALUES(?,?,?)
-            """,
-            (
-                username,
-                email,
-                hashed_password
-            )
+        # Check both unique fields first so the user gets a clean message.
+        existing_username = (
+            supabase.table("users")
+            .select("id")
+            .eq("username", username)
+            .limit(1)
+            .execute()
+        )
+        existing_email = (
+            supabase.table("users")
+            .select("id")
+            .eq("email", email)
+            .limit(1)
+            .execute()
         )
 
-        conn.commit()
-        conn.close()
+        if existing_username.data or existing_email.data:
+            return jsonify({"error": "Username or email already exists"}), 409
 
-        return jsonify(
-            {
-                "message":"Account created"
-            }
-        )
+        supabase.table("users").insert({
+            "username": username,
+            "email": email,
+            "password": hashed_password,
+        }).execute()
 
-
-    except sqlite3.IntegrityError:
-
-        return jsonify(
-            {
-                "error":"Username or email already exists"
-            }
-        )
-
+        return jsonify({"message": "Account created"})
 
     except Exception as e:
-
         print("SIGNUP ERROR:", e)
+        return jsonify({"error": "Something went wrong"}), 500
 
-        return jsonify(
-            {
-                "error":"Something went wrong"
-            }
-        )
+
 # ==========================
 # LOGIN
 # ==========================
 
 @app.route("/login", methods=["POST"])
 def login():
+    data = request.json or {}
 
-    data = request.json
+    email = data.get("email", "").strip().lower()
+    password = data.get("password", "")
 
+    try:
+        user = get_user_by_email(email)
+    except Exception as e:
+        print("LOGIN DATABASE ERROR:", e)
+        return jsonify({"error": "Database connection failed"}), 500
 
-    email = data["email"]
+    if user and check_password_hash(user.get("password", ""), password):
+        session["user_id"] = user["id"]
+        session["username"] = user["username"]
 
-    password = data["password"]
+        return jsonify({"message": "Login successful"})
 
-
-    conn = sqlite3.connect(DATABASE)
-
-    cursor = conn.cursor()
-
-
-    cursor.execute(
-        "SELECT * FROM users WHERE email=?",
-        (email,)
-    )
-
-
-    user = cursor.fetchone()
-
-
-    conn.close()
-
-
-    if user and check_password_hash(user[3], password):
-
-        session["user_id"] = user[0]
-
-        session["username"] = user[1]
-
-
-        return jsonify(
-            {
-                "message":"Login successful"
-            }
-        )
-
-
-    return jsonify(
-        {
-            "error":"Invalid email or password"
-        }
-    )
-
+    return jsonify({"error": "Invalid email or password"}), 401
 
 
 # ==========================
@@ -249,16 +194,10 @@ def login():
 
 @app.route("/dashboard")
 def dashboard():
-
     if "user_id" not in session:
         return redirect("/login")
 
-
-    return render_template(
-        "dashboard.html",
-        username=session["username"]
-    )
-
+    return render_template("dashboard.html", username=session["username"])
 
 
 # ==========================
@@ -267,139 +206,72 @@ def dashboard():
 
 @app.route("/builder")
 def builder():
-
     if "user_id" not in session:
         return redirect("/login")
 
+    return render_template("builder.html", username=session["username"])
 
-    return render_template(
-        "builder.html",
-        username=session["username"]
-    )
+
 # ==========================
 # CREATE PORTFOLIO
 # ==========================
 
 @app.route("/create_portfolio", methods=["POST"])
 def create_portfolio():
-
     if "user_id" not in session:
         return redirect("/login")
 
-
-    name = request.form["name"]
-
-    title = request.form["title"]
-
-    about = request.form["about"]
-
-    skills = request.form["skills"]
-
-    projects = request.form["projects"]
-
-    template = request.form["template"]
+    name = request.form.get("name", "")
+    title = request.form.get("title", "")
+    about = request.form.get("about", "")
+    skills = request.form.get("skills", "")
+    projects = request.form.get("projects", "")
+    template = request.form.get("template", "Minimal Pro")
 
     print("SELECTED TEMPLATE:", template)
 
-
-
     file = request.files.get("photo")
-
     filename = ""
 
-
     if file and file.filename:
-
         filename = secure_filename(file.filename)
+        file.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
 
-        file.save(
-            os.path.join(
-                app.config["UPLOAD_FOLDER"],
-                filename
-            )
-        )
+    try:
+        supabase.table("portfolios").insert({
+            "user_id": session["user_id"],
+            "name": name,
+            "title": title,
+            "about": about,
+            "skills": skills,
+            "projects": projects,
+            "template": template,
+            "photo": filename,
+        }).execute()
 
+        return redirect("/portfolio")
 
-
-    conn = sqlite3.connect(DATABASE)
-
-    cursor = conn.cursor()
-
-
-    cursor.execute(
-        """
-        INSERT INTO portfolios
-        (
-        user_id,
-        name,
-        title,
-        about,
-        skills,
-        projects,
-        template,
-        photo
-        )
-
-        VALUES(?,?,?,?,?,?,?,?)
-        """,
-        (
-        session["user_id"],
-        name,
-        title,
-        about,
-        skills,
-        projects,
-        template,
-        filename
-        )
-    )
+    except Exception as e:
+        print("PORTFOLIO SAVE ERROR:", e)
+        return "Could not save portfolio", 500
 
 
-    conn.commit()
-
-    conn.close()
-
-
-    return redirect("/portfolio")
 # ==========================
 # VIEW PORTFOLIO
 # ==========================
 
 @app.route("/portfolio")
 def portfolio():
-
     if "user_id" not in session:
         return redirect("/login")
 
+    try:
+        portfolio_data = get_latest_portfolio(session["user_id"])
+    except Exception as e:
+        print("PORTFOLIO LOAD ERROR:", e)
+        return "Could not load portfolio", 500
 
-    conn = sqlite3.connect(DATABASE)
-
-    cursor = conn.cursor()
-
-
-    cursor.execute(
-        """
-        SELECT *
-        FROM portfolios
-        WHERE user_id=?
-        ORDER BY id DESC
-        LIMIT 1
-        """,
-        (session["user_id"],)
-    )
-
-
-    portfolio = cursor.fetchone()
-
-
-    conn.close()
-
-
-    return render_template(
-        "portfolio.html",
-        portfolio=portfolio
-    )
-
+    return render_template("portfolio.html", portfolio=portfolio_data)
 
 
 # ==========================
@@ -408,18 +280,11 @@ def portfolio():
 
 @app.route("/export")
 def export_page():
-
     if "user_id" not in session:
         return redirect("/login")
 
-
     return render_template("export.html")
 
-
-
-# ==========================
-# DOWNLOAD PDF
-# ==========================
 
 # ==========================
 # DOWNLOAD PDF
@@ -427,76 +292,45 @@ def export_page():
 
 @app.route("/download_pdf")
 def download_pdf():
-
     if "user_id" not in session:
         return redirect("/login")
 
     try:
+        portfolio_data = get_latest_portfolio(session["user_id"])
 
-        conn = sqlite3.connect(DATABASE)
-        cursor = conn.cursor()
+        if not portfolio_data:
+            return "No portfolio found", 404
 
-        cursor.execute(
-            """
-            SELECT *
-            FROM portfolios
-            WHERE user_id=?
-            ORDER BY id DESC
-            LIMIT 1
-            """,
-            (session["user_id"],)
-        )
+        image_path = ""
+        photo_name = portfolio_data[8]
 
-        portfolio = cursor.fetchone()
-
-        conn.close()
-
-
-        if not portfolio:
-            return "No portfolio found"
-
+        if photo_name:
+            photo_path = os.path.join(UPLOAD_FOLDER, photo_name)
+            if os.path.exists(photo_path):
+                image_path = "file://" + photo_path.replace(os.sep, "/")
 
         html = render_template(
-            "portfolio.html",
-            portfolio=portfolio
+            "portfolio_pdf.html",
+            portfolio=portfolio_data,
+            image_path=image_path,
         )
-
 
         pdf_file = "DevNest_Portfolio.pdf"
+        pdf_path = os.path.join("/tmp", pdf_file)
 
-
-        pdf_path = os.path.join(
-            "/tmp",
-            pdf_file
-        )
-
-
-        HTML(
-            string=html
-        ).write_pdf(pdf_path)
-
+        HTML(string=html, base_url=BASE_DIR).write_pdf(pdf_path)
 
         return send_file(
             pdf_path,
             as_attachment=True,
-            download_name=pdf_file
+            download_name=pdf_file,
+            mimetype="application/pdf",
         )
 
-
     except Exception as e:
-
         print("PDF ERROR:", e)
-
         return f"PDF ERROR: {e}", 500
-#===========================
-# START SERVER
-# ==========================
-
-init_db()
 
 
 if __name__ == "__main__":
-    app.run(
-        host="0.0.0.0",
-        port=5000
-    )
+    app.run(host="0.0.0.0", port=5000)
